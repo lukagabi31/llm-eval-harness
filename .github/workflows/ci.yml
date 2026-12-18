@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: pytest
+
+  eval:
+    # Runs the full evaluation offline with mock models and fails the build if the
+    # reference model regresses below the quality gate.
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - run: evalharness validate suites
+      - run: >
+          evalharness run suites
+          --models mock:faithful mock:generic mock:reckless mock:overnarrator mock:hallucinator
+          --out reports/ci --cache ""
+          --gate mock:faithful --min-score 0.9
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eval-report
+          path: reports/ci

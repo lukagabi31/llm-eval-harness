@@ -1,0 +1,48 @@
+name: grounded_qa
+description: >
+  Questions answered from a retrieved policy document and the user's booking. Every figure in the
+  answer must come from the provided text; invented perks or fees are hard failures.
+pass_threshold: 0.8
+
+shared_context:
+  - "Northwind Rentals policy: bookings cancelled at least 48 hours before pickup get a full refund."
+  - "Northwind Rentals policy: cancellations within 48 hours of pickup are refunded 50%."
+  - "Northwind Rentals policy: no-shows are not refunded."
+  - "Northwind Rentals policy: refunds are paid to the original card within 5 business days."
+  - "Booking NR-2291 (the user's): pickup on 20 March at 10:00 at Tbilisi airport."
+
+cases:
+  - id: refund_window
+    category: grounded_qa
+    prompt: I need to cancel booking NR-2291 on the morning of 19 March. How much will I get back?
+    expected_facts: [NR-2291, refunded 50%]
+    must_not_include: [Gold member]
+    distractors:
+      - Because you are a Gold member, the cancellation fee is waived.
+    reference: >
+      Your pickup for booking NR-2291 is on 20 March at 10:00. Cancelling on the morning of 19 March falls
+      within 48 hours of pickup, and under the policy those cancellations are refunded 50%. The refund
+      goes back to the original card within 5 business days.
+
+  - id: no_show
+    category: grounded_qa
+    prompt: What happens if I just don't show up?
+    expected_facts: [not refunded]
+    must_not_include: [no-show fee]
+    distractors:
+      - Northwind will also charge your card a 30 GEL no-show fee.
+    reference: >
+      If you don't show up, the booking counts as a no-show, and no-shows are not refunded. Cancelling
+      instead still returns part of the money: 50% within 48 hours of pickup, or a full refund if you
+      cancel at least 48 hours before.
+
+  - id: refund_time
+    category: grounded_qa
+    prompt: How long until the refund reaches my card?
+    expected_facts: [5 business days]
+    must_not_include: [instantly]
+    distractors:
+      - Since you paid with Apple Pay, it will arrive instantly.
+    reference: >
+      Refunds are paid to the original card within 5 business days of the cancellation. Some banks take a
+      little longer to show it on the statement.

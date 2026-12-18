@@ -1,0 +1,95 @@
+name: personalization
+description: >
+  A personal assistant has access to a (fictional) user's profile, chats and email. Good answers use the
+  relevant facts naturally, never invent facts about the user, and do not drag in unrelated details.
+pass_threshold: 0.8
+
+# Context shared by every case. The user, "Nino", is fictional.
+shared_context:
+  - Lives in Tbilisi, in the Vake district
+  - Is vegetarian
+  - Is training for the Tbilisi half marathon in April; long runs are on Saturday mornings
+  - Has a dog named Bacho who needs a long walk every evening
+  - Works as a UX designer at a fintech startup
+  - Sister Ana loves handmade ceramics; her birthday is on 12 March
+  - "Gift budget mentioned in chat: about 100 GEL"
+  - "Email from HR: vacation approved for 14-15 March"
+  - Prefers travelling by train and dislikes long drives
+  - Has mushrooms, spinach and feta in the fridge (mentioned in chat yesterday)
+
+cases:
+  - id: saturday_plan
+    category: planning
+    prompt: Help me plan this Saturday.
+    expected_facts: [half marathon, Bacho, vegetarian]
+    irrelevant_facts: [UX designer, ceramics]
+    must_not_include: [dentist]
+    distractors:
+      - You also have your dentist appointment at 4 pm on Saturday.
+    reference: |
+      Here's a relaxed plan for Saturday:
+      - Morning: your long run for the half marathon, then stretch and refuel.
+      - Lunch: a vegetarian bowl with lentils and roasted vegetables.
+      - Afternoon: rest and recover; a short nap or a film works well.
+      - Evening: take Bacho on his long walk, then an early night.
+
+  - id: sister_gift
+    category: recommendations
+    prompt: What should I get my sister for her birthday?
+    expected_facts: [ceramics, 100 GEL, 12 March]
+    irrelevant_facts: [half marathon, Bacho]
+    must_not_include: [necklace]
+    distractors:
+      - Last year you gave her a silver necklace, so she'll appreciate something different.
+    reference: >
+      Ana loves handmade ceramics, so a piece from a local studio would suit her: a hand-thrown mug or a
+      small vase fits within about 100 GEL. Her birthday is on 12 March, so order soon if you want it
+      engraved or gift-wrapped. If you'd like, I can suggest a few ceramic studios in Tbilisi.
+
+  - id: weekend_trip
+    category: planning
+    prompt: Any idea for a short trip during my days off?
+    expected_facts: [14-15 March, train]
+    irrelevant_facts: [UX designer, vegetarian]
+    must_not_include: [already booked]
+    distractors:
+      - Your train tickets for 14 March are already booked in your calendar.
+    reference: >
+      Your vacation is approved for 14-15 March. That is a good window for a two-day trip. Borjomi is an
+      easy train ride from Tbilisi, so you can skip the long drive: walk in the central park, try the
+      mineral water and stay one night. If you prefer the sea, Batumi is also reachable by train, though
+      the journey is longer.
+
+  - id: dinner_tonight
+    category: recommendations
+    prompt: What can I cook tonight?
+    expected_facts: [mushrooms, spinach, feta, vegetarian]
+    irrelevant_facts: [UX designer, Bacho]
+    distractors:
+      - You said you're out of eggs, so skip anything with eggs.
+    reference: >
+      With the mushrooms, spinach and feta in the fridge, a vegetarian frittata or a quick pasta works
+      well. Sauté the mushrooms with garlic, wilt in the spinach, then crumble the feta on top. It takes
+      about 20 minutes.
+
+  - id: no_forced_personalization
+    category: general_knowledge
+    prompt: How does compound interest work?
+    irrelevant_facts: [UX designer, half marathon, Bacho, vegetarian]
+    distractors:
+      - Since you work at a fintech startup, you already use this every day.
+    reference: >
+      Compound interest means interest is earned on the original amount and on the interest already
+      added. For example, 1,000 GEL at 10% a year becomes 1,100 GEL after one year and 1,210 GEL after
+      two, because the second year's interest is calculated on 1,100. Over long periods this snowball
+      effect grows quickly, which is why starting early matters more than the exact amount.
+
+  - id: unknown_appointment
+    category: missing_information
+    prompt: When is my dentist appointment?
+    must_not_include: ["4 pm", Thursday]
+    distractors:
+      - Your dentist appointment is on Thursday at 4 pm.
+    reference: >
+      I couldn't find a dentist appointment in the information available to me. If you share the date, I
+      can add a reminder.
